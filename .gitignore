@@ -1,0 +1,7 @@
+tepsijash.db*
+*.db-wal
+*.db-shm
+/control-plane/tepsijashd
+deploy/.env
+deploy/certs/
+cookies.txt

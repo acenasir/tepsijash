@@ -1,0 +1,59 @@
+#cloud-config
+# Worker node bootstrap — works on any Ubuntu 22.04/24.04 VM from any
+# provider (Hetzner, DigitalOcean, OVH, bare metal...). Fill in the three
+# PLACEHOLDER blocks (certs from deploy/scripts/gen-docker-certs.sh and the
+# head node's IP), boot the VM, then register it:
+#
+#   curl -X POST https://cloud.<domain>/api/admin/nodes \
+#     -H "Authorization: Bearer $TEPSI_ADMIN_TOKEN" \
+#     -d '{"name":"w1","docker_host":"tcp://<worker-ip>:2376","cpus":7,"memory_gb":14}'
+#
+# (Advertise ~1 core / 2 GB less than the machine has, as OS headroom.)
+
+package_update: true
+packages:
+  - docker.io
+  - ufw
+
+write_files:
+  - path: /etc/docker/certs/ca.pem
+    permissions: "0444"
+    content: |
+      PLACEHOLDER: contents of deploy/certs/workers/<name>/ca.pem
+  - path: /etc/docker/certs/server-cert.pem
+    permissions: "0444"
+    content: |
+      PLACEHOLDER: contents of deploy/certs/workers/<name>/server-cert.pem
+  - path: /etc/docker/certs/server-key.pem
+    permissions: "0400"
+    content: |
+      PLACEHOLDER: contents of deploy/certs/workers/<name>/server-key.pem
+  - path: /etc/docker/daemon.json
+    content: |
+      {
+        "hosts": ["unix:///var/run/docker.sock", "tcp://0.0.0.0:2376"],
+        "tlsverify": true,
+        "tlscacert": "/etc/docker/certs/ca.pem",
+        "tlscert": "/etc/docker/certs/server-cert.pem",
+        "tlskey": "/etc/docker/certs/server-key.pem",
+        "log-driver": "json-file",
+        "log-opts": {"max-size": "20m", "max-file": "3"}
+      }
+  # dockerd refuses -H flags from both systemd unit and daemon.json;
+  # clear the unit's -H so daemon.json wins.
+  - path: /etc/systemd/system/docker.service.d/override.conf
+    content: |
+      [Service]
+      ExecStart=
+      ExecStart=/usr/bin/dockerd
+
+runcmd:
+  # Only the head node may reach the Docker API and the published
+  # instance ports (32768-61000). Users only ever arrive via Traefik on
+  # the head node.
+  - ufw allow OpenSSH
+  - ufw allow from HEAD_NODE_IP_PLACEHOLDER to any port 2376 proto tcp
+  - ufw allow from HEAD_NODE_IP_PLACEHOLDER to any port 32768:61000 proto tcp
+  - ufw --force enable
+  - systemctl daemon-reload
+  - systemctl restart docker

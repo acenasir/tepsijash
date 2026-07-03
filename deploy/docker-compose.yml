@@ -1,0 +1,84 @@
+# Tepsijash Cloud — head node stack.
+#
+# One VM runs this compose file and you have a complete platform:
+# Traefik (routing + TLS + forward-auth) and the control plane, with the
+# node's own Docker engine doubling as the first worker (TEPSI_LOCAL_NODE=1).
+# Scale out later by adding worker nodes over the admin API — nothing here
+# changes.
+#
+# Prerequisites:
+#   - DNS: A record for ${CLOUD_HOST} and wildcard *.${TEPSI_BASE_DOMAIN}
+#     pointing at this VM
+#   - cp .env.example .env and fill it in
+name: tepsijash
+
+services:
+  traefik:
+    image: traefik:v3.3
+    restart: unless-stopped
+    command:
+      - --providers.http.endpoint=http://control-plane:8080/traefik/config
+      - --providers.http.pollInterval=5s
+      - --providers.docker=true
+      - --providers.docker.exposedByDefault=false
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.websecure.address=:443
+      - --certificatesresolvers.le.acme.email=${ACME_EMAIL}
+      - --certificatesresolvers.le.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.le.acme.httpchallenge.entrypoint=web
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - letsencrypt:/letsencrypt
+    networks: [tepsijash]
+
+  control-plane:
+    build: ../control-plane
+    image: ghcr.io/acenasir/tepsijash-control-plane:latest
+    restart: unless-stopped
+    environment:
+      TEPSI_BASE_DOMAIN: ${TEPSI_BASE_DOMAIN}
+      TEPSI_URL: https://${CLOUD_HOST}
+      TEPSI_INTERNAL_URL: http://control-plane:8080
+      TEPSI_APP_IMAGE: ${TEPSI_APP_IMAGE}
+      TEPSI_APP_PORT: ${TEPSI_APP_PORT:-3000}
+      TEPSI_SECRET: ${TEPSI_SECRET}
+      TEPSI_ADMIN_TOKEN: ${TEPSI_ADMIN_TOKEN}
+      TEPSI_LOCAL_NODE: "1"
+      TEPSI_SMTP_HOST: ${TEPSI_SMTP_HOST:-}
+      TEPSI_SMTP_PORT: ${TEPSI_SMTP_PORT:-587}
+      TEPSI_SMTP_USER: ${TEPSI_SMTP_USER:-}
+      TEPSI_SMTP_PASS: ${TEPSI_SMTP_PASS:-}
+      TEPSI_MAIL_FROM: ${TEPSI_MAIL_FROM:-no-reply@${TEPSI_BASE_DOMAIN}}
+      RESTIC_REPOSITORY: ${RESTIC_REPOSITORY:-}
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-}
+      TEPSI_DOCKER_CERT_DIR: /certs
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - control-plane-data:/var/lib/tepsijash
+      - ./certs:/certs:ro   # docker mTLS client certs for remote workers
+    labels:
+      # The control plane's own public route (dashboard + API + /authz
+      # redirects) rides Traefik's docker provider.
+      traefik.enable: "true"
+      traefik.http.routers.tepsi-cp.rule: Host(`${CLOUD_HOST}`)
+      traefik.http.routers.tepsi-cp.entrypoints: websecure
+      traefik.http.routers.tepsi-cp.tls.certresolver: le
+      traefik.http.services.tepsi-cp.loadbalancer.server.port: "8080"
+    networks: [tepsijash]
+
+networks:
+  tepsijash:
+    # Fixed name: instance containers are attached to it by the provisioner.
+    name: tepsijash
+
+volumes:
+  letsencrypt:
+  control-plane-data:
