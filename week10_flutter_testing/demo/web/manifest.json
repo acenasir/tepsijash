@@ -1,0 +1,12 @@
+{
+    "name": "week10_testing_demo",
+    "short_name": "week10_testing_demo",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#0175C2",
+    "theme_color": "#0175C2",
+    "description": "DMIT2504 Week 10 testing demo.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": []
+}
