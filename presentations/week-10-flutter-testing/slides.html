@@ -246,7 +246,7 @@
     <section class="slide lead">
       <div class="eyebrow">DMIT2504 · Week 10 · 2-hour session</div>
       <h1>User Interaction &amp; Integration Testing</h1>
-      <p style="margin-top:6px">Two code-alongs, two discussions, and one toy app tested end-to-end — from a single tap to the whole application running on a device.</p>
+      <p style="margin-top:6px">Two code-alongs, two discussions, and one real task app tested end-to-end — typing, tapping, and swiping, all the way to the whole application running on a device.</p>
       <p style="margin-top:34px; font-size:17px">Flutter · <code style="background:#1A2E48; color:#AFC9E8">WidgetTester</code> · <code style="background:#1A2E48; color:#AFC9E8">integration_test</code></p>
       <aside class="notes">Welcome the class. Almost the whole session is hands-on: two code-alongs and two discussions. Tell students to start their emulators booting NOW, in the background, so they're warm for Activity 2. Starter code is on the LMS (week_10_integration_test.zip).</aside>
     </section>
@@ -335,159 +335,135 @@
 
     <!-- 7 · Activity 1 lead -->
     <section class="slide lead">
-      <div class="eyebrow">Activity 1 · Code-along <span class="chip">35 min</span></div>
-      <h1>Test a widget that reacts to a tap</h1>
-      <p><strong>Goal:</strong> <code style="background:#1A2E48; color:#AFC9E8">UserWidget</code> must hide the user's info until a button is pressed — and we prove it works <strong>without ever launching the app</strong>.</p>
-      <aside class="notes">Everyone types along. Wait for the room at each checkpoint. Starter = the Week 9 stateless UserWidget; target = demo/lib and demo/test in the session materials.</aside>
+      <div class="eyebrow">Activity 1 · Code-along <span class="chip">30 min</span></div>
+      <h1>Test the interactions in a real app</h1>
+      <p><strong>Goal:</strong> Task Tracker lets you <strong>type</strong> a task, <strong>tap</strong> to add and complete it, and <strong>swipe</strong> to delete it. We prove all three work — <strong>without ever launching the app</strong>.</p>
+      <aside class="notes">Everyone types along. The app itself is provided complete in the starter — today is about writing the tests, not building UI. Have everyone run "flutter pub get" and "flutter run" once so they've seen the app they're about to test.</aside>
     </section>
 
-    <!-- 8 · Starter -->
-    <section class="slide code-sm">
+    <!-- 8 · Meet the app -->
+    <section class="slide">
       <div class="eyebrow">Activity 1 · Step 0</div>
-      <h1>The starter, from Week 9</h1>
-      <div class="cols">
+      <h1>Meet Task Tracker</h1>
+      <div style="display:grid; grid-template-columns: 285px 1fr; gap:44px; align-items:start; flex:1; min-height:0">
+        <img class="phone" alt="Task Tracker app with three tasks" src="data:image/png;base64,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AVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCUQNgBUAJhB0AJhB0AJRB2AJRA2AFQAmEHQAmEHQAlEHYAlEDYAVACYQdACYQdACUQdgCU8D8AAAD//0TQZBkAAAAGSURBVAMAr2jEK+aEE68AAAAASUVORK5CYII=" style="height:490px; width:auto; border-radius:16px; border:1px solid var(--line); box-shadow:var(--shadow)">
         <div>
-          <span class="filetag" style="color:var(--muted)">lib/models/user.dart</span>
-          <pre><code class="lang-dart">class User {
-  const User({required this.name,
-              required this.email});
-
-  final String name;
-  final String email;
-}</code></pre>
-        </div>
-        <div>
-          <span class="filetag" style="color:var(--muted)">lib/widgets/user_widget.dart — static</span>
-          <pre><code class="lang-dart">class UserWidget extends StatelessWidget {
-  const UserWidget({required this.user,
-                    super.key});
-  final User user;
-
-  @override
-  Widget build(BuildContext context) =>
-      Column(children: [
-        Text('Name: ${user.name}'),
-        Text('Email: ${user.email}'),
-      ]);
-}</code></pre>
+          <ul style="margin-bottom:22px">
+            <li><strong>Type</strong> a task title, <strong>tap Add</strong> → it appears in the list</li>
+            <li><strong>Tap the checkbox</strong> → strikethrough, and the <em>"2 of 3 done"</em> label updates</li>
+            <li><strong>Swipe a task left</strong> → it's deleted (a <code>Dismissible</code>)</li>
+          </ul>
+          <pre style="box-shadow:none"><code>lib/
+├── main.dart                  TasksApp
+├── models/task.dart           title + isDone
+├── screens/tasks_screen.dart  state lives here
+└── widgets/task_tile.dart     checkbox + swipe</code></pre>
         </div>
       </div>
+      <aside class="notes">Tour the running app for one minute: add two tasks, check one off, swipe one away. Every behavior you just demonstrated by hand is exactly what the tests will automate. State is a List of Task inside _TasksScreenState — no persistence, no network, on purpose.</aside>
+    </section>
+
+    <!-- 9 · Keys -->
+    <section class="slide">
+      <div class="eyebrow">Activity 1 · Built for testability</div>
+      <h1>Give your widgets <span style="color:var(--accent)">keys</span></h1>
+      <pre><code class="lang-dart">TextField(
+  key: const Key('newTaskField'),     // ← find.byKey() handle
+  controller: _controller,
+  onSubmitted: (_) => _addTask(),
+),
+FilledButton.icon(
+  key: const Key('addTaskButton'),    // ← stable, unambiguous
+  onPressed: _addTask,
+  icon: const Icon(Icons.add),
+  label: const Text('Add'),
+),</code></pre>
       <div class="grow"></div>
-      <p class="muted" style="font-size:18px">Everyone: <code>flutter pub get</code>, confirm the analyzer is clean.</p>
-      <aside class="notes">Nothing new on this slide — it's the Week 9 state of the world. Checkpoint: everyone's project analyzes clean before moving on.</aside>
+      <p style="font-size:21px"><code>find.byType(TextField)</code> works — until the screen grows a second text field. A <strong><code>Key</code></strong> is a stable handle that survives redesigns.</p>
+      <aside class="notes">This is a habit worth building now: any widget a test needs to grab gets a Key. It also documents intent — a keyed widget is a widget somebody promises to keep working.</aside>
     </section>
 
-    <!-- 9 · Stateful conversion -->
-    <section class="slide code-sm">
+    <!-- 10 · Step 1 harness -->
+    <section class="slide">
       <div class="eyebrow">Activity 1 · Step 1</div>
-      <h1>New requirement: hide the info behind a button</h1>
-      <div class="cols">
-        <pre style="align-self:stretch"><code class="lang-dart">class UserWidget extends StatefulWidget {
-  const UserWidget({required this.user,
-                    super.key});
-  final User user;
+      <h1>A pump helper, and the first test</h1>
+      <span class="filetag" style="color:var(--muted)">test/tasks_screen_test.dart</span>
+      <pre><code class="lang-dart">// Wrap in MaterialApp: Directionality, theme, layout context.
+Future&lt;void&gt; pumpTasksScreen(WidgetTester tester) async {
+  await tester.pumpWidget(const MaterialApp(home: TasksScreen()));
+}
 
-  @override
-  State&lt;UserWidget&gt; createState() =>
-      _UserWidgetState();
-}</code></pre>
-        <pre><code class="lang-dart">class _UserWidgetState
-    extends State&lt;UserWidget&gt; {
-  var showInfo = false;
+testWidgets('starts with the empty state', (tester) async {
+  await pumpTasksScreen(tester);
 
-  @override
-  Widget build(BuildContext context) {
-    return Column(children: [
-      if (showInfo)
-        Text('Name: ${widget.user.name}'),
-      if (showInfo)
-        Text('Email: ${widget.user.email}'),
-      FloatingActionButton(
-        onPressed: () =>
-            setState(() => showInfo = true),
-        child: const Text('Show User Info'),
-      ),
-    ]);
-  }
-}</code></pre>
-      </div>
-      <aside class="notes">Convert UserWidget to a StatefulWidget (editor quick-fix: "Convert to StatefulWidget"). Point out: the user field is now reached as widget.user; collection-if hides the two Texts until showInfo flips; the FAB's onPressed calls setState.</aside>
+  expect(find.text('No tasks yet'), findsOneWidget);
+  expect(find.byType(CheckboxListTile), findsNothing);
+});</code></pre>
+      <div class="grow"></div>
+      <p class="muted" style="font-size:19px">Every test will start the same way — so we write the setup <strong>once</strong>.</p>
+      <aside class="notes">Ask WHY the MaterialApp wrapper before telling them. Run this first test and get everyone green before any interaction happens — it isolates environment problems early.</aside>
     </section>
 
-    <!-- 10 · Test skeleton -->
+    <!-- 11 · Step 2 enterText + tap -->
     <section class="slide">
       <div class="eyebrow">Activity 1 · Step 2</div>
-      <h1>Pump the widget, set up finders</h1>
-      <span class="filetag" style="color:var(--muted)">test/user_widget_test.dart</span>
-      <pre><code class="lang-dart">testWidgets('UserWidget reveals info after tapping the button',
+      <h1><code style="font-size:.8em">enterText()</code> + <code style="font-size:.8em">tap()</code> — create a task</h1>
+      <pre><code class="lang-dart">testWidgets('typing a title and tapping Add creates a task',
     (tester) async {
-  const user = User(name: 'Nate', email: 'nate@nait.ca');
+  await pumpTasksScreen(tester);
 
-  await tester.pumpWidget(const MaterialApp(
-    home: Scaffold(body: UserWidget(user: user)),
-  ));
+  await tester.enterText(
+      find.byKey(const Key('newTaskField')), 'Study for the exam');
+  await tester.tap(find.byKey(const Key('addTaskButton')));
+  await tester.pump();   // render the frame — REQUIRED
 
-  final nameFinder  = find.text('Name: Nate');
-  final emailFinder = find.text('Email: nate@nait.ca');
-  final fabFinder   = find.byType(FloatingActionButton);  // NEW</code></pre>
-      <div class="grow"></div>
-      <p class="muted" style="font-size:19px"><code>fabFinder</code> is the new idea: a finder for the thing we <strong>interact with</strong>, not just things we assert on.</p>
-      <aside class="notes">Ask WHY the MaterialApp/Scaffold wrapper: the widget needs Directionality, theming, and a layout context to render in the test jig. Finders describe what to look for; they don't search until used.</aside>
-    </section>
-
-    <!-- 11 · assert tap pump assert -->
-    <section class="slide">
-      <div class="eyebrow">Activity 1 · Step 3</div>
-      <h1>Assert → act → <span style="color:var(--accent)">pump</span> → assert</h1>
-      <pre><code class="lang-dart">  // Before: nothing visible
-  expect(nameFinder, findsNothing);
-  expect(emailFinder, findsNothing);
-
-  await tester.tap(fabFinder);   // the robot user taps
-  await tester.pump();           // render the next frame — REQUIRED
-
-  // After: info is visible
-  expect(nameFinder, findsOneWidget);
-  expect(emailFinder, findsOneWidget);
+  expect(find.text('Study for the exam'), findsOneWidget);
+  expect(find.text('No tasks yet'), findsNothing);
+  expect(find.text('0 of 1 done'), findsOneWidget);
 });</code></pre>
       <div class="runline">
-        <span>$ flutter test test/user_widget_test.dart</span>
+        <span>$ flutter test test/tasks_screen_test.dart</span>
         <span class="ok">✓ All tests passed!</span>
       </div>
-      <aside class="notes">Run it together — everyone green before moving on. Then break it on purpose: delete the pump() line, re-run, read the failure together ("Expected: exactly one matching candidate — Actual: zero"), restore it. Cheap and memorable.</aside>
+      <aside class="notes">The robot user types, taps, and we assert on three things: the task exists, the empty state is gone, the progress label updated. Then break it on purpose: delete the pump() line, re-run, read the failure together, restore it.</aside>
     </section>
 
-    <!-- 12 · Gotchas -->
+    <!-- 12 · Step 3+4 checkbox + drag -->
+    <section class="slide code-sm">
+      <div class="eyebrow">Activity 1 · Steps 3 &amp; 4</div>
+      <h1><code style="font-size:.8em">tap()</code> a checkbox, <code style="font-size:.8em">drag()</code> to delete</h1>
+      <pre><code class="lang-dart">// Step 3 — complete a task, watch the progress label
+await tester.tap(find.byType(Checkbox));
+await tester.pump();
+
+expect(find.text('1 of 1 done'), findsOneWidget);</code></pre>
+      <div style="height:18px"></div>
+      <pre><code class="lang-dart">// Step 4 — swipe right-to-left to dismiss
+await tester.drag(
+    find.text('Return the library book'), const Offset(-500, 0));
+await tester.pumpAndSettle();   // dismiss animation = many frames
+
+expect(find.text('Return the library book'), findsNothing);
+expect(find.text('No tasks yet'), findsOneWidget);</code></pre>
+      <div class="grow"></div>
+      <p class="muted" style="font-size:19px">Why <code>pumpAndSettle()</code> here? The <code>Dismissible</code> <em>animates</em> out — one frame isn't enough.</p>
+      <aside class="notes">Offset(-500, 0) = 500 logical pixels right-to-left, matching DismissDirection.endToStart. This is where the pump() vs pumpAndSettle() distinction stops being theory: swap pumpAndSettle for pump and watch the test fail mid-animation.</aside>
+    </section>
+
+    <!-- 13 · Gotchas -->
     <section class="slide">
       <div class="eyebrow">Activity 1 · Debugging</div>
       <h1>Gotchas you will actually hit</h1>
       <table>
         <tr><th>Symptom</th><th>Cause</th></tr>
         <tr><td>After-tap <code>expect</code>s fail, no error</td><td>Missing <code>await tester.pump()</code></td></tr>
-        <tr><td>Test passes/fails unpredictably</td><td>A missing <code>await</code> on <code>tap</code> / <code>pump</code></td></tr>
+        <tr><td>Test passes/fails unpredictably</td><td>A missing <code>await</code> on <code>tap</code> / <code>drag</code> / <code>pump</code></td></tr>
         <tr><td>"No Directionality widget found"</td><td>Widget pumped without <code>MaterialApp</code></td></tr>
-        <tr><td>"…was not hit-tested" warning</td><td>Widget off-screen or covered — check layout</td></tr>
-        <tr><td><code>findsNothing</code> fails <em>before</em> the tap</td><td>Still running the stateless Week 9 widget</td></tr>
-        <tr><td>Finder never matches</td><td>Text must match exactly: <code>'Name: Nate'</code>, not <code>'name: Nate'</code></td></tr>
+        <tr><td>Dismiss test fails mid-animation</td><td><code>pump()</code> where <code>pumpAndSettle()</code> is needed</td></tr>
+        <tr><td><code>drag()</code> does nothing</td><td>Wrong direction — this <code>Dismissible</code> only accepts right-to-left (negative&nbsp;dx)</td></tr>
+        <tr><td>Finder never matches</td><td>Text must match exactly: <code>'0 of 1 done'</code>, not <code>'0 of 1 Done'</code></td></tr>
       </table>
       <aside class="notes">Leave this slide up while circulating — it's the answer key for the errors you'll be debugging over shoulders.</aside>
-    </section>
-
-    <!-- 13 · Other interactions -->
-    <section class="slide">
-      <div class="eyebrow">Activity 1 · Going further</div>
-      <h1>Same pattern, other interactions</h1>
-      <pre><code class="lang-dart">// Typing into a TextField
-await tester.enterText(find.byType(TextField), 'hi');
-await tester.pump();
-
-// Dragging a list (e.g., to scroll an item into view)
-await tester.drag(find.byType(ListView), const Offset(0, -300));
-await tester.pumpAndSettle();  // wait for the scroll to settle</code></pre>
-      <div class="grow"></div>
-      <div class="callout">The shape never changes: <strong>arrange → act → pump → assert.</strong></div>
-      <p class="muted" style="font-size:18px; margin-top:16px">Cookbook: <em>Tap, drag, and enter text</em> — docs.flutter.dev/cookbook/testing/widget/tap-drag</p>
-      <aside class="notes">Don't code these live unless you're ahead of schedule — the takeaway is that the arrange/act/pump/assert shape is universal.</aside>
     </section>
 
     <!-- 14 · Checkpoint 1 -->
@@ -496,12 +472,12 @@ await tester.pumpAndSettle();  // wait for the scroll to settle</code></pre>
       <h1>Before we move on…</h1>
       <div class="body">
         <ol>
-          <li>Why do we need <code>fabFinder</code> when we never <code>expect</code> anything about it?</li>
-          <li>What breaks if we remove <code>pump()</code> entirely?</li>
-          <li>When would you reach for <code>pumpAndSettle()</code> instead of <code>pump()</code>?</li>
+          <li>Why <code>find.byKey(Key('newTaskField'))</code> instead of <code>find.byType(TextField)</code>?</li>
+          <li>Step 4 needed <code>pumpAndSettle()</code> — why wasn't a single <code>pump()</code> enough?</li>
+          <li>What breaks if we forget <code>pump()</code> after tapping <strong>Add</strong>?</li>
         </ol>
       </div>
-      <aside class="notes">Answers: (1) tap() takes a finder to know WHERE to tap — finders locate widgets for interaction, not just assertion. (2) The frame after setState is never rendered, so the after-assertions fail. (3) When the tap starts an animation or navigation — keep pumping until the UI settles.</aside>
+      <aside class="notes">Answers: (1) byType works until a second TextField appears; a Key is a stable, unambiguous handle. (2) The Dismissible animates out over many frames; pumpAndSettle keeps rendering until the UI stops changing. (3) The frame after setState is never rendered, so all three assertions see the old UI.</aside>
     </section>
 
     <!-- 15 · Part 2 lead -->
@@ -562,38 +538,36 @@ await tester.pumpAndSettle();  // wait for the scroll to settle</code></pre>
 
     <!-- 19 · Activity 2 lead -->
     <section class="slide lead">
-      <div class="eyebrow">Activity 2 · Code-along <span class="chip">35 min</span></div>
+      <div class="eyebrow">Activity 2 · Code-along <span class="chip">30 min</span></div>
       <h1>Boot the real app on a device and test it end-to-end</h1>
-      <p><strong>Start your emulator now</strong> if it isn't already running — builds take a while.</p>
+      <p>One test, one full user journey: <strong>add → complete → delete</strong>, running on an actual device. <strong>Start your emulator now</strong> if it isn't already running.</p>
       <aside class="notes">Emulator triage moment: anyone whose emulator won't boot pairs up with a neighbour. The discussions later need no computer, so nobody is stranded.</aside>
     </section>
 
     <!-- 20 · main.dart -->
     <section class="slide code-sm">
       <div class="eyebrow">Activity 2 · Step 1</div>
-      <h1>An app worth booting</h1>
+      <h1>The app the test will boot</h1>
       <span class="filetag" style="color:var(--muted)">lib/main.dart</span>
       <pre><code class="lang-dart">void main() {
-  runApp(const MainApp());
+  runApp(const TasksApp());
 }
 
-class MainApp extends StatelessWidget {
-  const MainApp({super.key});
+class TasksApp extends StatelessWidget {
+  const TasksApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: Scaffold(
-        body: Center(
-          child: UserWidget(
-            user: User(name: 'Nate', email: 'nate@nait.ca'),
-          ),
-        ),
+    return MaterialApp(
+      title: 'My Tasks',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2470C8)),
       ),
+      home: const TasksScreen(),
     );
   }
 }</code></pre>
-      <aside class="notes">Nothing new here — main.dart now renders the UserWidget for a real user. flutter run it once so students see the app the test is about to drive.</aside>
+      <aside class="notes">Nothing new — this is the entry point students already ran. The integration test will pump TasksApp, the whole thing, exactly as a user launches it.</aside>
     </section>
 
     <!-- 21 · pub add -->
@@ -614,13 +588,15 @@ class MainApp extends StatelessWidget {
     <section class="slide">
       <div class="eyebrow">Activity 2 · Step 3</div>
       <h1>Where integration tests live</h1>
-      <pre><code>week_10_testing/
+      <pre><code>task_tracker/
 ├── lib/
 │   ├── main.dart
-│   ├── models/user.dart
-│   └── widgets/user_widget.dart
+│   ├── models/task.dart
+│   ├── screens/tasks_screen.dart
+│   └── widgets/task_tile.dart
 ├── test/                      ← widget &amp; unit tests
-│   └── user_widget_test.dart
+│   ├── task_test.dart
+│   └── tasks_screen_test.dart
 └── integration_test/          ← NEW — same level as lib/
     └── app_test.dart</code></pre>
       <div class="grow"></div>
@@ -628,35 +604,58 @@ class MainApp extends StatelessWidget {
       <aside class="notes">Create the directory and the empty app_test.dart together. Common mistake: nesting integration_test inside test/ — it goes at the project root, beside lib/.</aside>
     </section>
 
-    <!-- 23 · Test code -->
+    <!-- 23 · Test code 1/2 -->
     <section class="slide dense">
-      <div class="eyebrow">Activity 2 · Step 4</div>
-      <h1>The integration test</h1>
+      <div class="eyebrow">Activity 2 · Step 4 (1 of 2)</div>
+      <h1>The journey begins: boot &amp; add</h1>
       <span class="filetag" style="color:var(--muted)">integration_test/app_test.dart</span>
       <pre><code class="lang-dart">import 'package:integration_test/integration_test.dart';
-import 'package:week_10_testing/main.dart';
+import 'package:task_tracker/main.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   group('end-to-end test', () {
-    testWidgets('tap the FAB, verify name and email', (tester) async {
-      await tester.pumpWidget(const MainApp());        // the REAL app
+    testWidgets('add, complete, and delete a task', (tester) async {
+      await tester.pumpWidget(const TasksApp());   // the REAL app
 
-      expect(find.text('Name: Nate'), findsNothing);
+      expect(find.text('No tasks yet'), findsOneWidget);
 
-      await tester.tap(find.byType(FloatingActionButton));
+      await tester.enterText(
+          find.byKey(const Key('newTaskField')), 'Finish project proposal');
+      await tester.tap(find.byKey(const Key('addTaskButton')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Name: Nate'), findsOneWidget);
-      expect(find.text('Email: nate@nait.ca'), findsOneWidget);
+      expect(find.text('Finish project proposal'), findsOneWidget);
+      expect(find.text('0 of 1 done'), findsOneWidget);</code></pre>
+      <aside class="notes">Two differences from Activity 1 — everything else is identical: (1) ensureInitialized() hooks the test binding to a real device; (2) we pump TasksApp, the entire application, not one screen in a jig. Ask the room to spot both before revealing.</aside>
+    </section>
+
+    <!-- 24 · Test code 2/2 -->
+    <section class="slide dense">
+      <div class="eyebrow">Activity 2 · Step 4 (2 of 2)</div>
+      <h1>…and completes: check off &amp; delete</h1>
+      <pre><code class="lang-dart">      // The user checks the task off…
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 of 1 done'), findsOneWidget);
+
+      // …then swipes it away.
+      await tester.drag(
+          find.text('Finish project proposal'), const Offset(-500, 0));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No tasks yet'), findsOneWidget);
     });
   });
 }</code></pre>
-      <aside class="notes">Only two differences from Activity 1 — everything else is identical: (1) ensureInitialized() hooks the test binding to a real device; (2) we pump MainApp, the entire application, not one widget in a jig. Ask the room to spot both before you reveal them.</aside>
+      <div class="grow"></div>
+      <p class="muted" style="font-size:19px">The same three interactions as Activity 1 — <code>enterText</code>, <code>tap</code>, <code>drag</code> — now driving the <strong>whole app</strong>.</p>
+      <aside class="notes">Point out this is deliberately the SAME journey the widget tests covered piecewise — one continuous user story instead of four isolated tests. That's the integration-test mindset: journeys, not units.</aside>
     </section>
 
-    <!-- 24 · Run -->
+    <!-- 25 · Run -->
     <section class="slide">
       <div class="eyebrow">Activity 2 · Step 5</div>
       <h1>Run it on a device</h1>
@@ -666,21 +665,21 @@ flutter test integration_test/app_test.dart</code></pre>
         <ul>
           <li>Select the target device if prompted</li>
           <li>Flutter <strong>builds and installs the app</strong>, runs the test <strong>on the device</strong>, and reports back to your terminal</li>
-          <li>You will literally watch the app boot and the button tap itself</li>
+          <li>You will literally watch the field get typed into, the checkbox get ticked, and the task get swiped away</li>
         </ul>
         <div class="callout warn" style="margin-top:28px">Expect <strong>minutes, not milliseconds</strong> — especially the first build. That's the trade-off.</div>
       </div>
       <aside class="notes">Start the builds, then move on to the comparison slide while they churn — first builds are slow. If the classroom machine fails, the finished project in demo/ is the fallback.</aside>
     </section>
 
-    <!-- 25 · Comparison -->
+    <!-- 26 · Comparison -->
     <section class="slide">
       <div class="eyebrow">Activity 2 · Spot the difference</div>
       <h1>Widget test vs. integration test</h1>
       <table>
         <tr><th style="width:170px"></th><th>Widget test (Act. 1)</th><th>Integration test (Act. 2)</th></tr>
         <tr><td class="muted">Binding</td><td>automatic</td><td><code style="font-size:15px">IntegrationTestWidgetsFlutterBinding .ensureInitialized()</code></td></tr>
-        <tr><td class="muted">What we pump</td><td><code>UserWidget</code> in a test jig</td><td><code>MainApp</code> — the real app</td></tr>
+        <tr><td class="muted">What we pump</td><td><code>TasksScreen</code> in a test jig</td><td><code>TasksApp</code> — the real app</td></tr>
         <tr><td class="muted">Where it runs</td><td>host machine, headless</td><td><strong>device / emulator</strong></td></tr>
         <tr><td class="muted">Command</td><td><code>flutter test test/…</code></td><td><code>flutter test integration_test/…</code></td></tr>
         <tr><td class="muted">API</td><td><code>flutter_test</code></td><td><strong>same</strong> <code>flutter_test</code></td></tr>
@@ -688,7 +687,7 @@ flutter test integration_test/app_test.dart</code></pre>
       <aside class="notes">The identical API is a deliberate Flutter design decision — widget-testing skills ARE integration-testing skills. Good slide to sit on while builds finish.</aside>
     </section>
 
-    <!-- 26 · Checkpoint 2 -->
+    <!-- 26b · Checkpoint 2 -->
     <section class="slide">
       <div class="eyebrow">Activity 2 · Checkpoint ✋</div>
       <h1>Before we move on…</h1>

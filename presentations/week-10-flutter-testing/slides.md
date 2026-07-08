@@ -118,122 +118,151 @@ This is THE most common bug students will hit in Activity 1. Say it twice.
 
 <!-- _class: lead -->
 
-# Activity 1 — code-along (35 min)
+# Activity 1 — code-along (30 min)
 
-## Test a widget that reacts to a tap
+## Test the interactions in a real app
 
-Goal: `UserWidget` must hide the user's info until a button is pressed —
-and we prove it works **without ever launching the app**.
-
----
-
-# The starter (from Week 9)
-
-```dart
-// lib/models/user.dart
-class User {
-  const User({required this.name, required this.email});
-  final String name;
-  final String email;
-}
-```
-
-```dart
-// lib/widgets/user_widget.dart — static version
-class UserWidget extends StatelessWidget {
-  const UserWidget({required this.user, super.key});
-  final User user;
-
-  @override
-  Widget build(BuildContext context) => Column(children: [
-        Text('Name: ${user.name}'),
-        Text('Email: ${user.email}'),
-      ]);
-}
-```
+Goal: **Task Tracker** lets you *type* a task, *tap* to add and complete
+it, and *swipe* to delete it. We prove all three work — **without ever
+launching the app**.
 
 <!--
-Everyone runs `flutter pub get` and confirms the project analyzes clean.
+The app is provided complete in the starter — today is about writing
+tests, not building UI. Everyone runs `flutter pub get` and `flutter run`
+once so they've seen the app they're about to test.
 -->
 
 ---
 
-# Step 1 — new requirement: hide info behind a button
+# Meet Task Tracker
 
-Convert `UserWidget` to a **StatefulWidget**:
+- **Type** a task title, **tap Add** → it appears in the list
+- **Tap the checkbox** → strikethrough, and the *"2 of 3 done"* label updates
+- **Swipe a task left** → it's deleted (a `Dismissible`)
+
+```
+lib/
+├── main.dart                  TasksApp
+├── models/task.dart           title + isDone
+├── screens/tasks_screen.dart  state lives here
+└── widgets/task_tile.dart     checkbox + swipe
+```
+
+<!--
+Tour the running app for one minute: add two tasks, check one off, swipe
+one away. Every behavior you just demonstrated by hand is exactly what
+the tests will automate. State is a List<Task> inside _TasksScreenState —
+no persistence, no network, on purpose.
+-->
+
+---
+
+# Built for testability: give widgets keys
 
 ```dart
-class _UserWidgetState extends State<UserWidget> {
-  var showInfo = false;
+TextField(
+  key: const Key('newTaskField'),     // ← find.byKey() handle
+  controller: _controller,
+  onSubmitted: (_) => _addTask(),
+),
+FilledButton.icon(
+  key: const Key('addTaskButton'),    // ← stable, unambiguous
+  onPressed: _addTask,
+  icon: const Icon(Icons.add),
+  label: const Text('Add'),
+),
+```
 
-  @override
-  Widget build(BuildContext context) {
-    return Column(children: [
-      if (showInfo) Text('Name: ${widget.user.name}'),
-      if (showInfo) Text('Email: ${widget.user.email}'),
-      FloatingActionButton(
-        onPressed: () => setState(() => showInfo = true),
-        child: const Text('Show User Info'),
-      ),
-    ]);
-  }
+`find.byType(TextField)` works — until the screen grows a second text
+field. A **`Key`** is a stable handle that survives redesigns.
+
+<!--
+A habit worth building now: any widget a test needs to grab gets a Key.
+It also documents intent — a keyed widget is a widget somebody promises
+to keep working.
+-->
+
+---
+
+# Step 1 — a pump helper, and the first test
+
+```dart
+// test/tasks_screen_test.dart
+Future<void> pumpTasksScreen(WidgetTester tester) async {
+  await tester.pumpWidget(const MaterialApp(home: TasksScreen()));
 }
-```
 
-<!--
-Point out: fields move to State; the widget's user is now widget.user;
-collection-if hides the two Text widgets until showInfo flips.
--->
+testWidgets('starts with the empty state', (tester) async {
+  await pumpTasksScreen(tester);
 
----
-
-# Step 2 — pump the widget, set up finders
-
-```dart
-testWidgets('UserWidget reveals info after tapping the button',
-    (tester) async {
-  const user = User(name: 'Nate', email: 'nate@nait.ca');
-
-  await tester.pumpWidget(const MaterialApp(
-    home: Scaffold(body: UserWidget(user: user)),
-  ));
-
-  final nameFinder = find.text('Name: Nate');
-  final emailFinder = find.text('Email: nate@nait.ca');
-  final fabFinder = find.byType(FloatingActionButton);   // NEW
-```
-
-<!--
-fabFinder is the new idea vs. Week 9: a finder for the thing we will
-interact with, not just things we assert on.
--->
-
----
-
-# Step 3 — assert, tap, pump, assert
-
-```dart
-  // Before: nothing visible
-  expect(nameFinder, findsNothing);
-  expect(emailFinder, findsNothing);
-
-  // Act: the robot user taps the button
-  await tester.tap(fabFinder);
-
-  // Render the next frame — REQUIRED
-  await tester.pump();
-
-  // After: info is visible
-  expect(nameFinder, findsOneWidget);
-  expect(emailFinder, findsOneWidget);
+  expect(find.text('No tasks yet'), findsOneWidget);
+  expect(find.byType(CheckboxListTile), findsNothing);
 });
 ```
 
-Run it: `flutter test test/user_widget_test.dart` → **All tests passed!**
+Every test starts the same way — so we write the setup **once**.
 
 <!--
-Have someone delete the pump() line and re-run — watch it fail — then
-restore it. Cheap, memorable demonstration.
+Ask WHY the MaterialApp wrapper (Directionality, theme, layout context)
+before telling them. Run this first test and get everyone green before
+any interaction happens — it isolates environment problems early.
+-->
+
+---
+
+# Step 2 — `enterText()` + `tap()`: create a task
+
+```dart
+testWidgets('typing a title and tapping Add creates a task',
+    (tester) async {
+  await pumpTasksScreen(tester);
+
+  await tester.enterText(
+      find.byKey(const Key('newTaskField')), 'Study for the exam');
+  await tester.tap(find.byKey(const Key('addTaskButton')));
+  await tester.pump();   // render the frame — REQUIRED
+
+  expect(find.text('Study for the exam'), findsOneWidget);
+  expect(find.text('No tasks yet'), findsNothing);
+  expect(find.text('0 of 1 done'), findsOneWidget);
+});
+```
+
+Run it: `flutter test test/tasks_screen_test.dart` → **All tests passed!**
+
+<!--
+The robot user types, taps, and we assert on three things: the task
+exists, the empty state is gone, the progress label updated. Then break
+it on purpose: delete the pump() line, re-run, read the failure together,
+restore it.
+-->
+
+---
+
+# Steps 3 & 4 — `tap()` a checkbox, `drag()` to delete
+
+```dart
+// Step 3 — complete a task, watch the progress label
+await tester.tap(find.byType(Checkbox));
+await tester.pump();
+expect(find.text('1 of 1 done'), findsOneWidget);
+
+// Step 4 — swipe right-to-left to dismiss
+await tester.drag(
+    find.text('Return the library book'), const Offset(-500, 0));
+await tester.pumpAndSettle();   // dismiss animation = many frames
+expect(find.text('Return the library book'), findsNothing);
+expect(find.text('No tasks yet'), findsOneWidget);
+```
+
+Why `pumpAndSettle()`? The `Dismissible` *animates* out — one frame
+isn't enough.
+
+<!--
+Offset(-500, 0) = 500 logical pixels right-to-left, matching
+DismissDirection.endToStart. This is where pump() vs pumpAndSettle()
+stops being theory: swap pumpAndSettle for pump and watch it fail
+mid-animation.
 -->
 
 ---
@@ -241,11 +270,12 @@ restore it. Cheap, memorable demonstration.
 # Activity 1 gotchas
 
 - **Forgot `await tester.pump()`** → assertions see the stale frame
-- **Forgot `await`** entirely → test may pass/fail unpredictably
-- **Widget not wrapped** in `MaterialApp`/`Directionality` → render errors
-- **"Tap was not hit-tested"** warning → widget is off-screen or covered;
-  check your layout, or scroll it into view first
-- Finder text must match **exactly** — `'Name: Nate'`, not `'name: Nate'`
+- **Forgot `await`** on `tap`/`drag`/`pump` → unpredictable pass/fail
+- **Widget not wrapped** in `MaterialApp` → "No Directionality" errors
+- **Dismiss test fails mid-animation** → needs `pumpAndSettle()`, not `pump()`
+- **`drag()` does nothing** → wrong direction; this `Dismissible` only
+  accepts right-to-left (negative dx)
+- Finder text must match **exactly** — `'0 of 1 done'`, not `'0 of 1 Done'`
 
 <!--
 These map to the errors you'll be debugging over shoulders. Leave this
@@ -254,39 +284,18 @@ slide up while circulating.
 
 ---
 
-# Same pattern, other interactions
-
-```dart
-// Typing into a TextField
-await tester.enterText(find.byType(TextField), 'hi');
-await tester.pump();
-
-// Dragging a list (e.g., to reveal an item)
-await tester.drag(find.byType(ListView), const Offset(0, -300));
-await tester.pumpAndSettle();   // wait for the scroll to settle
-```
-
-Cookbook: *Tap, drag, and enter text* —
-https://docs.flutter.dev/cookbook/testing/widget/tap-drag
-
-<!--
-Don't code these live unless ahead of schedule; the point is that the
-arrange → act → pump → assert shape never changes.
--->
-
----
-
 # Checkpoint ✋
 
-1. Why do we need `fabFinder` when we never `expect` anything about it?
-2. What breaks if we swap `pump()` for nothing at all?
-3. When would you reach for `pumpAndSettle()` instead of `pump()`?
+1. Why `find.byKey(Key('newTaskField'))` instead of `find.byType(TextField)`?
+2. Step 4 needed `pumpAndSettle()` — why wasn't a single `pump()` enough?
+3. What breaks if we forget `pump()` after tapping **Add**?
 
 <!--
-Answers: (1) tap() needs a finder to know WHERE to tap. (2) The frame
-after setState is never rendered, so the after-assertions fail.
-(3) When the tap starts an animation or navigation — keep pumping until
-the UI settles.
+Answers: (1) byType works until a second TextField appears; a Key is a
+stable, unambiguous handle. (2) The Dismissible animates out over many
+frames; pumpAndSettle keeps rendering until the UI stops changing.
+(3) The frame after setState is never rendered, so all three assertions
+see the old UI.
 -->
 
 ---
@@ -358,43 +367,43 @@ This is the encouraging slide: they already know 90% of the API.
 
 <!-- _class: lead -->
 
-# Activity 2 — code-along (35 min)
+# Activity 2 — code-along (30 min)
 
 ## Boot the real app on a device and test it end-to-end
 
-**Start your emulator now if it isn't already running.**
+One test, one full user journey: **add → complete → delete**, running on
+an actual device. **Start your emulator now.**
 
 ---
 
-# Step 1 — an app worth booting
+# Step 1 — the app the test will boot
 
 ```dart
 // lib/main.dart
 void main() {
-  runApp(const MainApp());
+  runApp(const TasksApp());
 }
 
-class MainApp extends StatelessWidget {
-  const MainApp({super.key});
+class TasksApp extends StatelessWidget {
+  const TasksApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: Scaffold(
-        body: Center(
-          child: UserWidget(
-            user: User(name: 'Nate', email: 'nate@nait.ca'),
-          ),
-        ),
+    return MaterialApp(
+      title: 'My Tasks',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2470C8)),
       ),
+      home: const TasksScreen(),
     );
   }
 }
 ```
 
 <!--
-Nothing new here — main.dart now renders the UserWidget for a real user.
-`flutter run` it once so students see what the test will drive.
+Nothing new — this is the entry point students already ran. The
+integration test will pump TasksApp, the whole thing, exactly as a user
+launches it.
 -->
 
 ---
@@ -424,13 +433,15 @@ pubspec.yaml by hand if quoting fights them.
 # Step 3 — where integration tests live
 
 ```
-week_10_testing/
+task_tracker/
 ├── lib/
 │   ├── main.dart
-│   ├── models/user.dart
-│   └── widgets/user_widget.dart
+│   ├── models/task.dart
+│   ├── screens/tasks_screen.dart
+│   └── widgets/task_tile.dart
 ├── test/                      ← widget & unit tests
-│   └── user_widget_test.dart
+│   ├── task_test.dart
+│   └── tasks_screen_test.dart
 └── integration_test/          ← NEW — same level as lib/
     └── app_test.dart
 ```
@@ -439,35 +450,65 @@ The directory name **matters** — tooling looks for `integration_test/`.
 
 ---
 
-# Step 4 — the integration test
+# Step 4 — the integration test (1 of 2)
 
 ```dart
 import 'package:integration_test/integration_test.dart';
-import 'package:week_10_testing/main.dart';
+import 'package:task_tracker/main.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   group('end-to-end test', () {
-    testWidgets('tap the FAB, verify name and email', (tester) async {
-      await tester.pumpWidget(const MainApp());   // the REAL app
+    testWidgets('add, complete, and delete a task', (tester) async {
+      await tester.pumpWidget(const TasksApp());   // the REAL app
 
-      expect(find.text('Name: Nate'), findsNothing);
+      expect(find.text('No tasks yet'), findsOneWidget);
 
-      await tester.tap(find.byType(FloatingActionButton));
+      await tester.enterText(
+          find.byKey(const Key('newTaskField')), 'Finish project proposal');
+      await tester.tap(find.byKey(const Key('addTaskButton')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Name: Nate'), findsOneWidget);
-      expect(find.text('Email: nate@nait.ca'), findsOneWidget);
-    });
-  });
-}
+      expect(find.text('Finish project proposal'), findsOneWidget);
+      expect(find.text('0 of 1 done'), findsOneWidget);
 ```
 
 <!--
 Two differences from Activity 1, everything else identical:
 1. ensureInitialized() — hooks the test binding to a real device.
-2. We pump MainApp — the entire application — not one widget in a jig.
+2. We pump TasksApp — the entire application — not one screen in a jig.
+-->
+
+---
+
+# Step 4 — the integration test (2 of 2)
+
+```dart
+      // The user checks the task off…
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 of 1 done'), findsOneWidget);
+
+      // …then swipes it away.
+      await tester.drag(
+          find.text('Finish project proposal'), const Offset(-500, 0));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No tasks yet'), findsOneWidget);
+    });
+  });
+}
+```
+
+The same three interactions as Activity 1 — `enterText`, `tap`, `drag` —
+now driving the **whole app**.
+
+<!--
+Deliberately the SAME journey the widget tests covered piecewise — one
+continuous user story instead of four isolated tests. That's the
+integration-test mindset: journeys, not units.
 -->
 
 ---
@@ -482,7 +523,8 @@ flutter test integration_test/app_test.dart
 - Select the target device if prompted
 - Flutter **builds and installs the app**, runs the test **on the
   device**, and reports back to your terminal
-- You will literally watch the app boot and the button get tapped
+- You will literally watch the field get typed into, the checkbox get
+  ticked, and the task get swiped away
 
 Expect this to take **minutes**, not milliseconds. That's the trade-off.
 
@@ -499,7 +541,7 @@ don't need one.
 | | Widget test (Activity 1) | Integration test (Activity 2) |
 |---|---|---|
 | Binding | automatic | `IntegrationTestWidgetsFlutterBinding.ensureInitialized()` |
-| What we pump | `UserWidget` in a test jig | `MainApp` — the real app |
+| What we pump | `TasksScreen` in a test jig | `TasksApp` — the real app |
 | Where it runs | host machine (headless) | **device/emulator** |
 | Command | `flutter test test/…` | `flutter test integration_test/…` |
 | API | `flutter_test` | same `flutter_test` |

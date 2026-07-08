@@ -1,33 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:week_10_testing/main.dart';
+import 'package:task_tracker/main.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   group('end-to-end test', () {
-    testWidgets('tap on the floating action button, verify name and email',
-        (tester) async {
-      // Load app widget.
-      await tester.pumpWidget(const MainApp());
+    testWidgets('add, complete, and delete a task', (tester) async {
+      // Boot the REAL app — not a widget in a test jig.
+      await tester.pumpWidget(const TasksApp());
 
-      // Verify the counter starts at 0.
-      expect(find.text('Name: Nate'), findsNothing);
-      expect(find.text('Email: nate@nait.ca'), findsNothing);
+      // The app starts empty.
+      expect(find.text('No tasks yet'), findsOneWidget);
 
-      // Finds the floating action button to tap on
-      final fab = find.byType(FloatingActionButton);
-
-      // Emulate a tap on the floating action button
-      await tester.tap(fab);
-
-      // Trigger a frame
+      // The user types a task and taps Add.
+      await tester.enterText(
+          find.byKey(const Key('newTaskField')), 'Finish project proposal');
+      await tester.tap(find.byKey(const Key('addTaskButton')));
       await tester.pumpAndSettle();
 
-      // Verify name and email are found
-      expect(find.text('Name: Nate'), findsOneWidget);
-      expect(find.text('Email: nate@nait.ca'), findsOneWidget);
+      expect(find.text('Finish project proposal'), findsOneWidget);
+      expect(find.text('0 of 1 done'), findsOneWidget);
+
+      // The user checks it off.
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 of 1 done'), findsOneWidget);
+
+      // The user swipes it away.
+      await tester.drag(
+          find.text('Finish project proposal'), const Offset(-500, 0));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No tasks yet'), findsOneWidget);
     });
   });
 }
