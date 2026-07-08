@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<title>DMIT2504 Week 10 — User Interaction &amp; Integration Testing</title>
+<style>
+  :root {
+    --paper: #F6F8FB;
+    --ink: #16273D;
+    --muted: #5B6C82;
+    --line: #D9E1EB;
+    --accent: #2470C8;
+    --accent-soft: #E3EDFA;
+    --pass: #0E9E8B;
+    --warn: #B9761E;
+    --navy: #0E1D30;
+    --navy-ink: #E8F0FA;
+    --navy-muted: #8FA6C2;
+    --code-bg: #0E1D30;
+    --code-ink: #D7E3F4;
+    --c-kw: #82B4F5;
+    --c-str: #6FD3BE;
+    --c-com: #64799A;
+    --c-type: #EFCB8B;
+    --c-num: #E0A65C;
+    --shadow: 0 24px 60px rgba(14, 29, 48, .16);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #0B141F;
+      --ink: #E4ECF6;
+      --muted: #8CA0B8;
+      --line: #223349;
+      --accent: #6AA5EF;
+      --accent-soft: #14283F;
+      --pass: #3FC3AE;
+      --warn: #D99A45;
+      --navy: #0A1523;
+      --code-bg: #091220;
+      --shadow: 0 24px 60px rgba(0, 0, 0, .5);
+    }
+  }
+  :root[data-theme="light"] {
+    --paper: #F6F8FB; --ink: #16273D; --muted: #5B6C82; --line: #D9E1EB;
+    --accent: #2470C8; --accent-soft: #E3EDFA; --pass: #0E9E8B; --warn: #B9761E;
+    --navy: #0E1D30; --code-bg: #0E1D30;
+    --shadow: 0 24px 60px rgba(14, 29, 48, .16);
+  }
+  :root[data-theme="dark"] {
+    --paper: #0B141F; --ink: #E4ECF6; --muted: #8CA0B8; --line: #223349;
+    --accent: #6AA5EF; --accent-soft: #14283F; --pass: #3FC3AE; --warn: #D99A45;
+    --navy: #0A1523; --code-bg: #091220;
+    --shadow: 0 24px 60px rgba(0, 0, 0, .5);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    overflow: hidden;
+  }
+
+  #viewport {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #stage {
+    width: 1280px; height: 720px;
+    position: relative;
+    flex: none;
+  }
+
+  .slide {
+    position: absolute; inset: 0;
+    padding: 72px 92px 64px;
+    display: none;
+    flex-direction: column;
+    background: var(--paper);
+  }
+  .slide.current { display: flex; }
+
+  .eyebrow {
+    font-size: 15px; font-weight: 700;
+    letter-spacing: .16em; text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 18px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .chip {
+    font-size: 13px; font-weight: 700; letter-spacing: .08em;
+    color: var(--muted);
+    border: 1.5px solid var(--line);
+    border-radius: 999px;
+    padding: 3px 12px;
+  }
+  h1 {
+    font-size: 46px; font-weight: 800;
+    letter-spacing: -0.022em; line-height: 1.12;
+    text-wrap: balance;
+    margin-bottom: 26px;
+  }
+  h2 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 12px; }
+  p, li { font-size: 22px; line-height: 1.5; }
+  .body { max-width: 980px; }
+  ul, ol { padding-left: 30px; display: grid; gap: 10px; }
+  li::marker { color: var(--accent); font-weight: 700; }
+  strong { font-weight: 750; }
+  em { color: var(--muted); }
+  .muted { color: var(--muted); }
+  .grow { flex: 1; }
+
+  code {
+    font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+    font-size: .92em;
+    background: var(--accent-soft);
+    color: var(--ink);
+    border-radius: 5px;
+    padding: 1px 7px;
+  }
+
+  pre {
+    background: var(--code-bg);
+    color: var(--code-ink);
+    border-radius: 12px;
+    padding: 22px 26px;
+    overflow-x: auto;
+    box-shadow: var(--shadow);
+  }
+  pre code {
+    background: none; color: inherit; padding: 0;
+    font-size: 18px; line-height: 1.55; display: block;
+  }
+  .code-sm pre code { font-size: 16px; line-height: 1.5; }
+  .slide.dense { padding-top: 44px; }
+  .slide.dense h1 { font-size: 36px; margin-bottom: 14px; }
+  .slide.dense .eyebrow { margin-bottom: 12px; }
+  .slide.dense pre code { font-size: 15px; line-height: 1.45; }
+  .c-kw  { color: var(--c-kw); }
+  .c-str { color: var(--c-str); }
+  .c-com { color: var(--c-com); font-style: italic; }
+  .c-type{ color: var(--c-type); }
+  .c-num { color: var(--c-num); }
+  .filetag {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 14px; letter-spacing: .04em;
+    color: var(--navy-muted);
+    display: block; margin-bottom: 10px;
+  }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+
+  table { border-collapse: collapse; width: 100%; }
+  th {
+    font-size: 15px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .1em;
+    color: var(--muted); text-align: left;
+    padding: 10px 18px 10px 0;
+    border-bottom: 2px solid var(--ink);
+  }
+  td {
+    font-size: 20px; line-height: 1.4;
+    padding: 11px 18px 11px 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  td:first-child, th:first-child { padding-left: 4px; }
+  td code { font-size: 17px; }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .callout {
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: 0 10px 10px 0;
+    padding: 16px 22px;
+    font-size: 21px; line-height: 1.5;
+  }
+  .callout.warn { border-left-color: var(--warn); }
+  .callout.pass { border-left-color: var(--pass); }
+
+  .runline {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 18px;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 19px;
+  }
+  .runline .ok { color: var(--pass); font-weight: 700; font-family: inherit; }
+
+  /* Lead / section-divider slides: committed navy, both themes */
+  .slide.lead { background: var(--navy); color: var(--navy-ink); justify-content: center; }
+  .slide.lead .eyebrow { color: #7FB5FF; }
+  .slide.lead h1 { font-size: 58px; max-width: 950px; }
+  .slide.lead p { font-size: 24px; color: var(--navy-muted); max-width: 850px; }
+  .slide.lead .chip { color: var(--navy-muted); border-color: #2A3F5C; }
+  .slide.lead strong { color: var(--navy-ink); }
+
+  /* chrome */
+  #progress {
+    position: absolute; left: 0; bottom: 0; height: 4px;
+    background: var(--accent); width: 0; transition: width .18s ease;
+  }
+  #counter {
+    position: absolute; right: 34px; bottom: 20px;
+    font-size: 14px; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .06em;
+  }
+  .slide.lead ~ #counter { color: var(--navy-muted); }
+
+  #notes {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    background: var(--navy); color: var(--navy-ink);
+    border-top: 3px solid var(--accent);
+    padding: 18px 40px 22px;
+    font-size: 17px; line-height: 1.55;
+    max-height: 34vh; overflow-y: auto;
+    display: none; z-index: 10;
+  }
+  #notes.open { display: block; }
+  #notes .notes-label {
+    font-size: 12px; font-weight: 700; letter-spacing: .16em;
+    text-transform: uppercase; color: #7FB5FF;
+    display: block; margin-bottom: 6px;
+  }
+  aside.notes { display: none; }
+
+  #hint {
+    position: fixed; left: 34px; bottom: 18px;
+    font-size: 13px; color: var(--muted); letter-spacing: .04em;
+    z-index: 5;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #progress { transition: none; }
+  }
+</style>
+
+<div id="viewport">
+  <div id="stage">
+
+    <!-- 1 · Title -->
+    <section class="slide lead">
+      <div class="eyebrow">DMIT2504 · Week 10 · 2-hour session</div>
+      <h1>User Interaction &amp; Integration Testing</h1>
+      <p style="margin-top:6px">Two code-alongs, two discussions, and one toy app tested end-to-end — from a single tap to the whole application running on a device.</p>
+      <p style="margin-top:34px; font-size:17px">Flutter · <code style="background:#1A2E48; color:#AFC9E8">WidgetTester</code> · <code style="background:#1A2E48; color:#AFC9E8">integration_test</code></p>
+      <aside class="notes">Welcome the class. Almost the whole session is hands-on: two code-alongs and two discussions. Tell students to start their emulators booting NOW, in the background, so they're warm for Activity 2. Starter code is on the LMS (week_10_integration_test.zip).</aside>
+    </section>
+
+    <!-- 2 · Objectives -->
+    <section class="slide">
+      <div class="eyebrow">Objectives</div>
+      <h1>After this session, you will be able to…</h1>
+      <div class="body">
+        <ol>
+          <li><strong>Implement automated testing for user interaction</strong> in a Flutter application</li>
+          <li><strong>Implement integration testing</strong> for a Flutter application</li>
+        </ol>
+        <p style="margin-top:30px">…and you'll understand <strong>why this gets hard in real apps</strong> — and what teams do about it: mocking, test environments, and QA processes.</p>
+      </div>
+      <div class="grow"></div>
+      <p class="muted" style="font-size:18px">The accompanying Flutter files are on the course LMS site.</p>
+      <aside class="notes">Read the two formal objectives. Set expectations: the last third of class is discussion plus project-proposal time, not more typing.</aside>
+    </section>
+
+    <!-- 3 · Roadmap -->
+    <section class="slide">
+      <div class="eyebrow">Agenda</div>
+      <h1>Today's roadmap — 120 minutes</h1>
+      <table>
+        <tr><th style="width:150px">When</th><th>What</th><th style="width:190px">How</th></tr>
+        <tr><td class="num">0:00 – 0:10</td><td>Recap &amp; concepts: interaction testing</td><td>Talk</td></tr>
+        <tr><td class="num">0:10 – 0:45</td><td><strong>Activity 1</strong> — build a user interaction test</td><td><strong>Code-along</strong></td></tr>
+        <tr><td class="num">0:45 – 0:55</td><td>Concepts: integration testing</td><td>Talk</td></tr>
+        <tr><td class="num">0:55 – 1:30</td><td><strong>Activity 2</strong> — build &amp; run an integration test</td><td><strong>Code-along</strong></td></tr>
+        <tr><td class="num">1:30 – 1:45</td><td>Why this is hard without robust mocking</td><td>Discussion</td></tr>
+        <tr><td class="num">1:45 – 1:55</td><td>Alternatives: test environments, QA processes</td><td>Discussion</td></tr>
+        <tr><td class="num">1:55 – 2:00</td><td>Summary &amp; resources</td><td>Talk</td></tr>
+        <tr><td class="num">Remaining</td><td>Project proposal work time</td><td>You</td></tr>
+      </table>
+      <aside class="notes">Everyone codes along. Have students download the starter from the LMS and run flutter pub get now. Repeat the emulator reminder.</aside>
+    </section>
+
+    <!-- 4 · Recap -->
+    <section class="slide">
+      <div class="eyebrow">Recap</div>
+      <h1>The testing story so far</h1>
+      <div class="body">
+        <ul>
+          <li><strong>Unit tests</strong> — plain Dart classes and functions, <code>package:test</code></li>
+          <li><strong>Widget tests</strong> — pump a widget with <code>testWidgets</code>, locate things with <code>find.text()</code> / <code>find.byType()</code>, assert with <code>expect(finder, matcher)</code></li>
+          <li>Both run <strong>headless on your machine</strong> — fast, no device needed</li>
+        </ul>
+        <div class="callout" style="margin-top:34px">So far our widgets just <em>sat there</em>. Real apps only do something when the user <strong>does</strong> something.</div>
+      </div>
+      <aside class="notes">Quick oral quiz, cold-call: What does find.text() return? What do findsOneWidget / findsNothing mean? What does pumpWidget do? This vocabulary is reused constantly today.</aside>
+    </section>
+
+    <!-- 5 · WidgetTester methods -->
+    <section class="slide">
+      <div class="eyebrow">Concepts · User interaction testing</div>
+      <h1>The <span style="color:var(--accent)">WidgetTester</span> is a robot user</h1>
+      <p style="margin-bottom:22px">Static widgets are easy to test. To test how a widget <strong>responds to interaction</strong>, the tester emulates the user:</p>
+      <table>
+        <tr><th style="width:52%">Method</th><th>Emulates</th></tr>
+        <tr><td><code>tester.tap(finder)</code></td><td>A tap on a widget</td></tr>
+        <tr><td><code>tester.enterText(finder, 'hi')</code></td><td>Typing into a text field</td></tr>
+        <tr><td><code>tester.longPress(finder)</code></td><td>Press-and-hold</td></tr>
+        <tr><td><code>tester.drag(finder, Offset(dx, dy))</code></td><td>A drag gesture</td></tr>
+        <tr><td><code>tester.fling(…)</code></td><td>A fast swipe</td></tr>
+      </table>
+      <p class="muted" style="margin-top:18px">…and many more.</p>
+      <aside class="notes">Mental model: the WidgetTester is a robot user. Every test is the same script — arrange (pump the widget), act (interact), pump a frame, assert.</aside>
+    </section>
+
+    <!-- 6 · pump -->
+    <section class="slide">
+      <div class="eyebrow">Concepts · User interaction testing</div>
+      <h1>The one rule: <code style="font-size:.85em">pump()</code></h1>
+      <div class="body">
+        <p style="font-size:26px; font-weight:700; margin-bottom:26px">In a test, the UI does not repaint by itself.</p>
+        <ul>
+          <li><code>setState()</code> only <em>schedules</em> a rebuild</li>
+          <li><code>await tester.pump()</code> — renders <strong>one</strong> frame</li>
+          <li><code>await tester.pumpAndSettle()</code> — keeps pumping frames until nothing is animating (use after taps that trigger animations or navigation)</li>
+        </ul>
+        <div class="callout warn" style="margin-top:32px"><strong>Symptom of forgetting it:</strong> you tapped the button, the state changed — but your <code>expect</code> still sees the old UI.</div>
+      </div>
+      <aside class="notes">This is THE most common bug students will hit in Activity 1. Say it twice now; you'll still be saying it over shoulders in twenty minutes.</aside>
+    </section>
+
+    <!-- 7 · Activity 1 lead -->
+    <section class="slide lead">
+      <div class="eyebrow">Activity 1 · Code-along <span class="chip">35 min</span></div>
+      <h1>Test a widget that reacts to a tap</h1>
+      <p><strong>Goal:</strong> <code style="background:#1A2E48; color:#AFC9E8">UserWidget</code> must hide the user's info until a button is pressed — and we prove it works <strong>without ever launching the app</strong>.</p>
+      <aside class="notes">Everyone types along. Wait for the room at each checkpoint. Starter = the Week 9 stateless UserWidget; target = demo/lib and demo/test in the session materials.</aside>
+    </section>
+
+    <!-- 8 · Starter -->
+    <section class="slide code-sm">
+      <div class="eyebrow">Activity 1 · Step 0</div>
+      <h1>The starter, from Week 9</h1>
+      <div class="cols">
+        <div>
+          <span class="filetag" style="color:var(--muted)">lib/models/user.dart</span>
+          <pre><code class="lang-dart">class User {
+  const User({required this.name,
+              required this.email});
+
+  final String name;
+  final String email;
+}</code></pre>
+        </div>
+        <div>
+          <span class="filetag" style="color:var(--muted)">lib/widgets/user_widget.dart — static</span>
+          <pre><code class="lang-dart">class UserWidget extends StatelessWidget {
+  const UserWidget({required this.user,
+                    super.key});
+  final User user;
+
+  @override
+  Widget build(BuildContext context) =>
+      Column(children: [
+        Text('Name: ${user.name}'),
+        Text('Email: ${user.email}'),
+      ]);
+}</code></pre>
+        </div>
+      </div>
+      <div class="grow"></div>
+      <p class="muted" style="font-size:18px">Everyone: <code>flutter pub get</code>, confirm the analyzer is clean.</p>
+      <aside class="notes">Nothing new on this slide — it's the Week 9 state of the world. Checkpoint: everyone's project analyzes clean before moving on.</aside>
+    </section>
+
+    <!-- 9 · Stateful conversion -->
+    <section class="slide code-sm">
+      <div class="eyebrow">Activity 1 · Step 1</div>
+      <h1>New requirement: hide the info behind a button</h1>
+      <div class="cols">
+        <pre style="align-self:stretch"><code class="lang-dart">class UserWidget extends StatefulWidget {
+  const UserWidget({required this.user,
+                    super.key});
+  final User user;
+
+  @override
+  State&lt;UserWidget&gt; createState() =>
+      _UserWidgetState();
+}</code></pre>
+        <pre><code class="lang-dart">class _UserWidgetState
+    extends State&lt;UserWidget&gt; {
+  var showInfo = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(children: [
+      if (showInfo)
+        Text('Name: ${widget.user.name}'),
+      if (showInfo)
+        Text('Email: ${widget.user.email}'),
+      FloatingActionButton(
+        onPressed: () =>
+            setState(() => showInfo = true),
+        child: const Text('Show User Info'),
+      ),
+    ]);
+  }
+}</code></pre>
+      </div>
+      <aside class="notes">Convert UserWidget to a StatefulWidget (editor quick-fix: "Convert to StatefulWidget"). Point out: the user field is now reached as widget.user; collection-if hides the two Texts until showInfo flips; the FAB's onPressed calls setState.</aside>
+    </section>
+
+    <!-- 10 · Test skeleton -->
+    <section class="slide">
+      <div class="eyebrow">Activity 1 · Step 2</div>
+      <h1>Pump the widget, set up finders</h1>
+      <span class="filetag" style="color:var(--muted)">test/user_widget_test.dart</span>
+      <pre><code class="lang-dart">testWidgets('UserWidget reveals info after tapping the button',
+    (tester) async {
+  const user = User(name: 'Nate', email: 'nate@nait.ca');
+
+  await tester.pumpWidget(const MaterialApp(
+    home: Scaffold(body: UserWidget(user: user)),
+  ));
+
+  final nameFinder  = find.text('Name: Nate');
+  final emailFinder = find.text('Email: nate@nait.ca');
+  final fabFinder   = find.byType(FloatingActionButton);  // NEW</code></pre>
+      <div class="grow"></div>
+      <p class="muted" style="font-size:19px"><code>fabFinder</code> is the new idea: a finder for the thing we <strong>interact with</strong>, not just things we assert on.</p>
+      <aside class="notes">Ask WHY the MaterialApp/Scaffold wrapper: the widget needs Directionality, theming, and a layout context to render in the test jig. Finders describe what to look for; they don't search until used.</aside>
+    </section>
+
+    <!-- 11 · assert tap pump assert -->
+    <section class="slide">
+      <div class="eyebrow">Activity 1 · Step 3</div>
+      <h1>Assert → act → <span style="color:var(--accent)">pump</span> → assert</h1>
+      <pre><code class="lang-dart">  // Before: nothing visible
+  expect(nameFinder, findsNothing);
+  expect(emailFinder, findsNothing);
+
+  await tester.tap(fabFinder);   // the robot user taps
+  await tester.pump();           // render the next frame — REQUIRED
+
+  // After: info is visible
+  expect(nameFinder, findsOneWidget);
+  expect(emailFinder, findsOneWidget);
+});</code></pre>
+      <div class="runline">
+        <span>$ flutter test test/user_widget_test.dart</span>
+        <span class="ok">✓ All tests passed!</span>
+      </div>
+      <aside class="notes">Run it together — everyone green before moving on. Then break it on purpose: delete the pump() line, re-run, read the failure together ("Expected: exactly one matching candidate — Actual: zero"), restore it. Cheap and memorable.</aside>
+    </section>
+
+    <!-- 12 · Gotchas -->
+    <section class="slide">
+      <div class="eyebrow">Activity 1 · Debugging</div>
+      <h1>Gotchas you will actually hit</h1>
+      <table>
+        <tr><th>Symptom</th><th>Cause</th></tr>
+        <tr><td>After-tap <code>expect</code>s fail, no error</td><td>Missing <code>await tester.pump()</code></td></tr>
+        <tr><td>Test passes/fails unpredictably</td><td>A missing <code>await</code> on <code>tap</code> / <code>pump</code></td></tr>
+        <tr><td>"No Directionality widget found"</td><td>Widget pumped without <code>MaterialApp</code></td></tr>
+        <tr><td>"…was not hit-tested" warning</td><td>Widget off-screen or covered — check layout</td></tr>
+        <tr><td><code>findsNothing</code> fails <em>before</em> the tap</td><td>Still running the stateless Week 9 widget</td></tr>
+        <tr><td>Finder never matches</td><td>Text must match exactly: <code>'Name: Nate'</code>, not <code>'name: Nate'</code></td></tr>
+      </table>
+      <aside class="notes">Leave this slide up while circulating — it's the answer key for the errors you'll be debugging over shoulders.</aside>
+    </section>
+
+    <!-- 13 · Other interactions -->
+    <section class="slide">
+      <div class="eyebrow">Activity 1 · Going further</div>
+      <h1>Same pattern, other interactions</h1>
+      <pre><code class="lang-dart">// Typing into a TextField
+await tester.enterText(find.byType(TextField), 'hi');
+await tester.pump();
+
+// Dragging a list (e.g., to scroll an item into view)
+await tester.drag(find.byType(ListView), const Offset(0, -300));
+await tester.pumpAndSettle();  // wait for the scroll to settle</code></pre>
+      <div class="grow"></div>
+      <div class="callout">The shape never changes: <strong>arrange → act → pump → assert.</strong></div>
+      <p class="muted" style="font-size:18px; margin-top:16px">Cookbook: <em>Tap, drag, and enter text</em> — docs.flutter.dev/cookbook/testing/widget/tap-drag</p>
+      <aside class="notes">Don't code these live unless you're ahead of schedule — the takeaway is that the arrange/act/pump/assert shape is universal.</aside>
+    </section>
+
+    <!-- 14 · Checkpoint 1 -->
+    <section class="slide">
+      <div class="eyebrow">Activity 1 · Checkpoint ✋</div>
+      <h1>Before we move on…</h1>
+      <div class="body">
+        <ol>
+          <li>Why do we need <code>fabFinder</code> when we never <code>expect</code> anything about it?</li>
+          <li>What breaks if we remove <code>pump()</code> entirely?</li>
+          <li>When would you reach for <code>pumpAndSettle()</code> instead of <code>pump()</code>?</li>
+        </ol>
+      </div>
+      <aside class="notes">Answers: (1) tap() takes a finder to know WHERE to tap — finders locate widgets for interaction, not just assertion. (2) The frame after setState is never rendered, so the after-assertions fail. (3) When the tap starts an animation or navigation — keep pumping until the UI settles.</aside>
+    </section>
+
+    <!-- 15 · Part 2 lead -->
+    <section class="slide lead">
+      <div class="eyebrow">Part 2 · Integration testing</div>
+      <h1>Testing the whole app, together</h1>
+      <p>Widgets and Dart code do not live in isolation. Time to test <strong>the application itself, inclusive of all its parts.</strong></p>
+      <aside class="notes">Transition slide. Analogy that lands: unit tests check the ingredients, widget tests check each dish, integration tests taste the full meal as served.</aside>
+    </section>
+
+    <!-- 16 · Why -->
+    <section class="slide">
+      <div class="eyebrow">Concepts · Integration testing</div>
+      <h1>Why integration testing?</h1>
+      <div class="body">
+        <ul>
+          <li>So far we tested <strong>pieces in isolation</strong> — a class, a widget</li>
+          <li>Sometimes it is desirable to test <strong>the application itself</strong> — how all widgets and Dart code work <em>together</em></li>
+          <li>Integration testing verifies the behavior of the <strong>complete app</strong></li>
+          <li>Also known as <strong>end-to-end (E2E) testing</strong></li>
+        </ul>
+      </div>
+      <aside class="notes">Keep this quick — the pyramid slide next does the heavy lifting.</aside>
+    </section>
+
+    <!-- 17 · Pyramid -->
+    <section class="slide">
+      <div class="eyebrow">Concepts · Integration testing</div>
+      <h1>Where it sits: the testing pyramid</h1>
+      <table>
+        <tr><th></th><th>Unit</th><th>Widget</th><th>Integration</th></tr>
+        <tr><td class="muted">How many</td><td>many</td><td>more</td><td><strong>few</strong></td></tr>
+        <tr><td class="muted">Runs on</td><td>your machine</td><td>your machine</td><td><strong>a device / emulator</strong></td></tr>
+        <tr><td class="muted">Speed</td><td class="num">ms</td><td class="num">ms – s</td><td class="num"><strong>seconds – minutes</strong></td></tr>
+        <tr><td class="muted">Scope</td><td>one class</td><td>one widget tree</td><td><strong>the whole app</strong></td></tr>
+        <tr><td class="muted">Confidence</td><td>low</td><td>medium</td><td><strong>high</strong></td></tr>
+      </table>
+      <div class="grow"></div>
+      <div class="callout"><strong>Ask yourself:</strong> if integration tests give the most confidence, why not write <em>only</em> integration tests?</div>
+      <aside class="notes">Take two answers to the callout question (cost, speed, flakiness) but don't resolve it — it's the seed for the mocking discussion at 1:30.</aside>
+    </section>
+
+    <!-- 18 · Package -->
+    <section class="slide">
+      <div class="eyebrow">Concepts · Integration testing</div>
+      <h1>The <code style="font-size:.85em">integration_test</code> package</h1>
+      <div class="body">
+        <p style="margin-bottom:20px">Tests written with <code>integration_test</code> can:</p>
+        <ul>
+          <li><strong>Run on the target device</strong> — where the app will actually live (emulator or physical phone)</li>
+          <li>Be driven from the <strong>host machine</strong> — where you develop</li>
+          <li>Use the same <strong><code>flutter_test</code> APIs</strong> — integration tests look almost identical to the widget tests you just wrote</li>
+        </ul>
+        <div class="callout pass" style="margin-top:30px">Your widget-testing skills transfer directly. Only the <strong>boot</strong> and the <strong>run command</strong> change.</div>
+      </div>
+      <aside class="notes">This is the encouraging slide: they already know 90% of the API. Same finders, same matchers, same tap-and-pump.</aside>
+    </section>
+
+    <!-- 19 · Activity 2 lead -->
+    <section class="slide lead">
+      <div class="eyebrow">Activity 2 · Code-along <span class="chip">35 min</span></div>
+      <h1>Boot the real app on a device and test it end-to-end</h1>
+      <p><strong>Start your emulator now</strong> if it isn't already running — builds take a while.</p>
+      <aside class="notes">Emulator triage moment: anyone whose emulator won't boot pairs up with a neighbour. The discussions later need no computer, so nobody is stranded.</aside>
+    </section>
+
+    <!-- 20 · main.dart -->
+    <section class="slide code-sm">
+      <div class="eyebrow">Activity 2 · Step 1</div>
+      <h1>An app worth booting</h1>
+      <span class="filetag" style="color:var(--muted)">lib/main.dart</span>
+      <pre><code class="lang-dart">void main() {
+  runApp(const MainApp());
+}
+
+class MainApp extends StatelessWidget {
+  const MainApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: UserWidget(
+            user: User(name: 'Nate', email: 'nate@nait.ca'),
+          ),
+        ),
+      ),
+    );
+  }
+}</code></pre>
+      <aside class="notes">Nothing new here — main.dart now renders the UserWidget for a real user. flutter run it once so students see the app the test is about to drive.</aside>
+    </section>
+
+    <!-- 21 · pub add -->
+    <section class="slide">
+      <div class="eyebrow">Activity 2 · Step 2</div>
+      <h1>Add the package</h1>
+      <pre><code class="lang-sh">flutter pub add 'dev:integration_test:{"sdk":"flutter"}'</code></pre>
+      <p style="margin:26px 0 14px">…which adds to <code>pubspec.yaml</code>:</p>
+      <pre><code class="lang-yaml">dev_dependencies:
+  integration_test:
+    sdk: flutter</code></pre>
+      <div class="grow"></div>
+      <p class="muted" style="font-size:19px">Note the odd quoting — this dev dependency comes from the <strong>Flutter SDK itself</strong>, not pub.dev. If PowerShell fights the quotes, edit <code>pubspec.yaml</code> by hand.</p>
+      <aside class="notes">Windows/PowerShell users often lose the quoting battle — the by-hand pubspec edit is the reliable fallback. Everyone runs flutter pub get after.</aside>
+    </section>
+
+    <!-- 22 · Directory -->
+    <section class="slide">
+      <div class="eyebrow">Activity 2 · Step 3</div>
+      <h1>Where integration tests live</h1>
+      <pre><code>week_10_testing/
+├── lib/
+│   ├── main.dart
+│   ├── models/user.dart
+│   └── widgets/user_widget.dart
+├── test/                      ← widget &amp; unit tests
+│   └── user_widget_test.dart
+└── integration_test/          ← NEW — same level as lib/
+    └── app_test.dart</code></pre>
+      <div class="grow"></div>
+      <div class="callout warn">The directory name <strong>matters</strong> — the tooling looks for <code>integration_test/</code>.</div>
+      <aside class="notes">Create the directory and the empty app_test.dart together. Common mistake: nesting integration_test inside test/ — it goes at the project root, beside lib/.</aside>
+    </section>
+
+    <!-- 23 · Test code -->
+    <section class="slide dense">
+      <div class="eyebrow">Activity 2 · Step 4</div>
+      <h1>The integration test</h1>
+      <span class="filetag" style="color:var(--muted)">integration_test/app_test.dart</span>
+      <pre><code class="lang-dart">import 'package:integration_test/integration_test.dart';
+import 'package:week_10_testing/main.dart';
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  group('end-to-end test', () {
+    testWidgets('tap the FAB, verify name and email', (tester) async {
+      await tester.pumpWidget(const MainApp());        // the REAL app
+
+      expect(find.text('Name: Nate'), findsNothing);
+
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Name: Nate'), findsOneWidget);
+      expect(find.text('Email: nate@nait.ca'), findsOneWidget);
+    });
+  });
+}</code></pre>
+      <aside class="notes">Only two differences from Activity 1 — everything else is identical: (1) ensureInitialized() hooks the test binding to a real device; (2) we pump MainApp, the entire application, not one widget in a jig. Ask the room to spot both before you reveal them.</aside>
+    </section>
+
+    <!-- 24 · Run -->
+    <section class="slide">
+      <div class="eyebrow">Activity 2 · Step 5</div>
+      <h1>Run it on a device</h1>
+      <pre><code class="lang-sh"># emulator running, or device plugged in
+flutter test integration_test/app_test.dart</code></pre>
+      <div class="body" style="margin-top:26px">
+        <ul>
+          <li>Select the target device if prompted</li>
+          <li>Flutter <strong>builds and installs the app</strong>, runs the test <strong>on the device</strong>, and reports back to your terminal</li>
+          <li>You will literally watch the app boot and the button tap itself</li>
+        </ul>
+        <div class="callout warn" style="margin-top:28px">Expect <strong>minutes, not milliseconds</strong> — especially the first build. That's the trade-off.</div>
+      </div>
+      <aside class="notes">Start the builds, then move on to the comparison slide while they churn — first builds are slow. If the classroom machine fails, the finished project in demo/ is the fallback.</aside>
+    </section>
+
+    <!-- 25 · Comparison -->
+    <section class="slide">
+      <div class="eyebrow">Activity 2 · Spot the difference</div>
+      <h1>Widget test vs. integration test</h1>
+      <table>
+        <tr><th style="width:170px"></th><th>Widget test (Act. 1)</th><th>Integration test (Act. 2)</th></tr>
+        <tr><td class="muted">Binding</td><td>automatic</td><td><code style="font-size:15px">IntegrationTestWidgetsFlutterBinding .ensureInitialized()</code></td></tr>
+        <tr><td class="muted">What we pump</td><td><code>UserWidget</code> in a test jig</td><td><code>MainApp</code> — the real app</td></tr>
+        <tr><td class="muted">Where it runs</td><td>host machine, headless</td><td><strong>device / emulator</strong></td></tr>
+        <tr><td class="muted">Command</td><td><code>flutter test test/…</code></td><td><code>flutter test integration_test/…</code></td></tr>
+        <tr><td class="muted">API</td><td><code>flutter_test</code></td><td><strong>same</strong> <code>flutter_test</code></td></tr>
+      </table>
+      <aside class="notes">The identical API is a deliberate Flutter design decision — widget-testing skills ARE integration-testing skills. Good slide to sit on while builds finish.</aside>
+    </section>
+
+    <!-- 26 · Checkpoint 2 -->
+    <section class="slide">
+      <div class="eyebrow">Activity 2 · Checkpoint ✋</div>
+      <h1>Before we move on…</h1>
+      <div class="body">
+        <ol>
+          <li>What does <code>ensureInitialized()</code> do for us?</li>
+          <li>Why does the integration test need an emulator when the widget test didn't?</li>
+          <li>Our app has <strong>no network, no database, no login</strong>. What would happen to this test if it did?</li>
+        </ol>
+      </div>
+      <aside class="notes">Q1: initializes the integration test binding so the test drives a real app instance on the device. Q2: integration tests build, install and run the actual app on a target device; widget tests run headless on the host. Q3 is the pivot into the next section — let students speculate before advancing.</aside>
+    </section>
+
+    <!-- 27 · Discussion lead -->
+    <section class="slide lead">
+      <div class="eyebrow">Discussion · The catch <span class="chip">15 min</span></div>
+      <h1>Our app was a toy. Real apps have <em style="color:#7FB5FF; font-style:normal">dependencies</em>.</h1>
+      <p>What happens to end-to-end testing when the app talks to the outside world?</p>
+      <aside class="notes">Run the next two slides as an actual discussion, not a lecture. Harvest the checkpoint Q3 answers here.</aside>
+    </section>
+
+    <!-- 28 · Dependencies -->
+    <section class="slide">
+      <div class="eyebrow">Discussion · The catch</div>
+      <h1>What real apps do during an integration test</h1>
+      <div class="body">
+        <ul>
+          <li>Call <strong>HTTP APIs</strong> — which may be down, slow, rate-limited, or billing you</li>
+          <li>Read/write a <strong>database</strong> — your test just <em>modified production data</em></li>
+          <li>Require <strong>auth</strong> — now your test suite owns a password</li>
+          <li>Use <strong>device services</strong> — GPS, camera, push notifications</li>
+          <li>Depend on <strong>time</strong> — "show items from the last hour"</li>
+        </ul>
+        <div class="callout" style="margin-top:26px"><strong>Discussion:</strong> which of these will <em>your project</em> hit?</div>
+      </div>
+      <aside class="notes">Round-robin against their actual project proposals — every group names at least one real dependency their app will have.</aside>
+    </section>
+
+    <!-- 29 · Without mocking -->
+    <section class="slide">
+      <div class="eyebrow">Discussion · The catch</div>
+      <h1>Without robust mocking, tests become…</h1>
+      <table>
+        <tr><td style="width:230px"><strong>Flaky</strong></td><td>Pass/fail depends on network weather — people stop trusting, then stop <em>running</em>, the suite</td></tr>
+        <tr><td><strong>Slow</strong></td><td>Real round-trips × every test × every CI run</td></tr>
+        <tr><td><strong>Destructive</strong></td><td>"The test ordered 400 pizzas" is a real class of bug</td></tr>
+        <tr><td><strong>Unreproducible</strong></td><td>Server data changed overnight — yesterday's pass is today's fail</td></tr>
+        <tr><td><strong>Expensive</strong></td><td>Paid APIs, rate limits, CI minutes</td></tr>
+      </table>
+      <div class="grow"></div>
+      <div class="callout warn">A test you don't trust is <strong>worse than no test</strong> — it trains people to ignore red.</div>
+      <aside class="notes">Share a war story if you have one. The "ignore red" line is the one to land: flaky suites destroy the value of every other test in them.</aside>
+    </section>
+
+    <!-- 30 · Mocking -->
+    <section class="slide">
+      <div class="eyebrow">Discussion · The standard answer</div>
+      <h1>Mocking — and its limits</h1>
+      <div class="body">
+        <ul>
+          <li><strong>Inject</strong> dependencies so tests can substitute them — constructor parameters, <code>Provider</code>, service locators</li>
+          <li><strong>Fake the boundary:</strong> <code>mockito</code> / <code>mocktail</code>, <code>http.MockClient</code>, in-memory databases</li>
+          <li>Now tests are fast, deterministic, and run offline</li>
+        </ul>
+        <div class="callout warn" style="margin-top:26px"><strong>But:</strong> mocks must be written and maintained — and a mock can <em>drift</em> from the real API. The mock still returns <code>name</code>; the API team renamed it <code>fullName</code>. Tests green, production broken.</div>
+        <p style="margin-top:22px"><strong>Robust mocking is a design discipline, not a library import.</strong></p>
+      </div>
+      <aside class="notes">Full mocking implementation is beyond today's scope — the goal is recognition and vocabulary. The code must be STRUCTURED for substitution (dependency injection) before any mocking library helps.</aside>
+    </section>
+
+    <!-- 31 · Environments -->
+    <section class="slide">
+      <div class="eyebrow">Discussion · Alternatives <span class="chip" style="margin-left:10px">10 min</span></div>
+      <h1>Alternative 1 — test environments</h1>
+      <div class="body">
+        <ul>
+          <li><strong>Separate environments:</strong> dev → staging/QA → production. Integration tests point at staging, <em>never</em> prod</li>
+          <li><strong>Seeded, resettable data:</strong> the environment resets to a known state before each run</li>
+          <li><strong>Sandbox APIs:</strong> Stripe test mode, PayPal sandbox, Firebase Emulator Suite — real behavior, fake money</li>
+          <li><strong>Local backends:</strong> run the API in Docker on the test machine</li>
+        </ul>
+      </div>
+      <aside class="notes">Ask: "For your project's backend, what would a staging environment even look like?" Firebase users: point them at the Firebase Emulator Suite specifically.</aside>
+    </section>
+
+    <!-- 32 · QA -->
+    <section class="slide">
+      <div class="eyebrow">Discussion · Alternatives</div>
+      <h1>Alternative 2 — QA processes</h1>
+      <div class="body">
+        <ul>
+          <li><strong>Manual test plans</strong> — scripted click-throughs of critical paths before release</li>
+          <li><strong>Exploratory testing</strong> — skilled humans trying to break the app</li>
+          <li><strong>UAT</strong> — real users sign off before ship</li>
+          <li><strong>Beta channels</strong> — TestFlight / Play internal testing: real devices, real users, contained blast radius</li>
+          <li><strong>CI + device farms</strong> — unit &amp; widget tests on every push; integration tests nightly on Firebase Test Lab</li>
+        </ul>
+        <div class="callout pass" style="margin-top:24px">Automated tests <strong>+</strong> a QA process = a release you can defend.</div>
+      </div>
+      <aside class="notes">The point: automation doesn't replace process. Even the biggest shops run the integration suite on a schedule, not on every keystroke.</aside>
+    </section>
+
+    <!-- 33 · Summary -->
+    <section class="slide">
+      <div class="eyebrow">Summary</div>
+      <h1>What you can do now</h1>
+      <div class="body">
+        <ul>
+          <li>Most apps require <strong>user interaction</strong> to be fully utilized — test it with the <strong><code>WidgetTester</code></strong>'s methods (<code>tap</code>, <code>enterText</code>, <code>longPress</code>, <code>drag</code>) plus <strong><code>pump()</code></strong></li>
+          <li>Widgets and Dart code <strong>don't live in isolation</strong> — <strong>integration testing</strong> (end-to-end) verifies the complete app on a real device</li>
+          <li>Add the <strong><code>integration_test</code></strong> dependency; tests live in <code>integration_test/</code>; run with <code>flutter test integration_test/…</code></li>
+          <li>Real apps need <strong>mocking</strong>, <strong>test environments</strong>, and <strong>QA process</strong> to make this sustainable</li>
+        </ul>
+      </div>
+      <aside class="notes">Mirrors the textbook summary. One beat per objective, plus the discussion takeaway.</aside>
+    </section>
+
+    <!-- 34 · Resources -->
+    <section class="slide">
+      <div class="eyebrow">Resources &amp; next</div>
+      <h1>Resources — then: project proposals</h1>
+      <div class="body">
+        <ul>
+          <li><em>Flutter for Beginners</em>, <strong>Chapter 11</strong></li>
+          <li>Cookbook: <strong>Tap, drag, and enter text</strong> — docs.flutter.dev/cookbook/testing/widget/tap-drag</li>
+          <li>Cookbook: <strong>An introduction to integration testing</strong> — docs.flutter.dev/cookbook/testing/integration/introduction</li>
+          <li><code>week_10_integration_test.zip</code> — today's finished code, on the LMS</li>
+        </ul>
+        <div class="callout" style="margin-top:30px"><strong>Remaining time → work on your project proposals.</strong><br>Write into your proposal: what will you test — and what will you have to mock or fake to test it?</div>
+      </div>
+      <aside class="notes">Circulate during proposal time. Push each group to commit to one widget test and one integration test in their proposal, and to name what they'd have to mock.</aside>
+    </section>
+
+    <div id="progress"></div>
+    <div id="counter"></div>
+  </div>
+</div>
+
+<div id="notes"><span class="notes-label">Speaker notes</span><div id="notes-body"></div></div>
+<div id="hint">← → navigate · N speaker notes · D theme</div>
+
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var stage = document.getElementById('stage');
+  var progress = document.getElementById('progress');
+  var counter = document.getElementById('counter');
+  var notesPanel = document.getElementById('notes');
+  var notesBody = document.getElementById('notes-body');
+  var i = 0;
+
+  function fit() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.transform = 'scale(' + s + ')';
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function (s, k) { s.classList.toggle('current', k === i); });
+    progress.style.width = ((i + 1) / slides.length * 100) + '%';
+    counter.textContent = (i + 1) + ' / ' + slides.length;
+    var note = slides[i].querySelector('aside.notes');
+    notesBody.textContent = note ? note.textContent : '(no notes for this slide)';
+    var lead = slides[i].classList.contains('lead');
+    progress.style.background = lead ? '#7FB5FF' : 'var(--accent)';
+    counter.style.color = lead ? 'var(--navy-muted)' : 'var(--muted)';
+    if (location.hash !== '#' + (i + 1)) history.replaceState(null, '', '#' + (i + 1));
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); show(i + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') { show(0); }
+    else if (e.key === 'End') { show(slides.length - 1); }
+    else if (e.key === 'n' || e.key === 'N') { notesPanel.classList.toggle('open'); }
+    else if (e.key === 'd' || e.key === 'D') {
+      var r = document.documentElement;
+      var dark = (r.getAttribute('data-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+      r.setAttribute('data-theme', dark ? 'light' : 'dark');
+    }
+  });
+  document.getElementById('viewport').addEventListener('click', function (e) {
+    if (e.target.closest('a') || window.getSelection().toString()) return;
+    var mid = window.innerWidth / 2;
+    show(e.clientX < mid ? i - 1 : i + 1);
+  });
+
+  // Minimal Dart-ish syntax tinting
+  var KW = /\b(import|class|extends|const|final|var|void|return|if|else|async|await|super|this|required|new|true|false|null|get|set|package|group|dev_dependencies|sdk|flutter)\b/;
+  var RX = new RegExp('(\\/\\/[^\\n]*|#[^\\n]*)|(\'(?:[^\'\\\\\\n]|\\\\.)*\'|"(?:[^"\\\\\\n]|\\\\.)*")|(@\\w+)|' + KW.source + '|(\\b\\d+(?:\\.\\d+)?\\b)|(\\b[A-Z][A-Za-z0-9_]*\\b)', 'g');
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  document.querySelectorAll('pre code[class^="lang-"]').forEach(function (block) {
+    var src = block.textContent, out = '', last = 0, m;
+    RX.lastIndex = 0;
+    while ((m = RX.exec(src)) !== null) {
+      out += esc(src.slice(last, m.index));
+      var cls = m[1] ? 'c-com' : m[2] ? 'c-str' : m[3] ? 'c-type' : m[4] ? 'c-kw' : m[5] ? 'c-num' : 'c-type';
+      out += '<span class="' + cls + '">' + esc(m[0]) + '</span>';
+      last = m.index + m[0].length;
+    }
+    out += esc(src.slice(last));
+    block.innerHTML = out;
+  });
+
+  window.addEventListener('hashchange', function () {
+    var h = parseInt(location.hash.slice(1), 10);
+    if (!isNaN(h) && h - 1 !== i) show(h - 1);
+  });
+
+  var fromHash = parseInt(location.hash.slice(1), 10);
+  show(isNaN(fromHash) ? 0 : fromHash - 1);
+})();
+</script>
+
+</body>
+</html>
